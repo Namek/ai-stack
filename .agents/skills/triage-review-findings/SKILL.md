@@ -1,6 +1,6 @@
 ---
 name: triage-review-findings
-description: Triage code review findings (such as inspect-code output) into full, partial, or rejected actions based on real-world impact and origin. Use after a code review to focus on problems worth fixing now.
+description: Triage code review findings (such as inspect-code output) into full, partial, or rejected actions based on real-world impact, risk/churn, and origin. Use after a code review to focus on problems worth fixing now.
 ---
 
 # Triage review findings
@@ -9,22 +9,31 @@ Filter and triage findings from the current review (or the review output the use
 
 ## Criteria
 
-Optimize for solving concrete problems, not speculative improvements with no demonstrated benefit (such as restructuring for vague future safety, splitting files purely for size, or refactoring without fixing an active defect, invariant failure, or measurable cost). **Fix size is not a reason to keep a finding**—reject minor cosmetic nits, defensive hardening for unrealistic inputs, and unmeasured cold-path/one-shot optimizations even when introduced and easy to fix.
+Balance two goals: **don't merge new regressions or avoidable tech debt into the codebase**, and **don't derail the change fixing unrelated legacy debt or churning settled design decisions**.
+
+Origin sets the bar:
+
+- **Introduced (`🆕`) — protect the codebase from getting worse:** Fix concrete defects, regressions, and **low-risk, contained maintainability debt** introduced by the change (non-trivial duplication including in test harnesses, redundant logic, explicit repo-standard violations like `AGENTS.md`). Still reject **non-improvements**—subjective taste nits with no repo rule or real harm, speculative abstractions (e.g., splitting files purely for size), defensive hardening for unrealistic inputs, and unmeasured cold-path/one-shot optimizations—even when trivial.
+- **Pre-existing (`🏛️`) — defer legacy debt by default:** The codebase already lives with it; reject routine cleanup, style, or minor issues. Fix pre-existing findings only when they are **major** (real bug, security risk, meaningful performance/spec problem, or a significant structural/invariant flaw) **and** sit in code this change heavily touches or directly exposes.
+
+Map each finding to an action:
 
 - **✅ Do fully** when the finding is:
-  - An **introduced** bug, meaningful hot-path/repeated-interaction/scaling performance regression, or wrong architecture that actively causes or enables bugs, broken invariants, or unnecessary complexity added by the change.
+  - An **introduced** bug, meaningful hot-path/repeated-interaction/scaling performance regression, or architecture problem that actively causes/enables bugs, broken invariants, or avoidable complexity.
+  - An **introduced** concrete maintainability/hygiene issue (non-trivial duplication in product or test code, redundant branches, explicit repo-standard violations) with a low-risk, contained fix (local to the change or a mechanical shared-helper extraction with the copied-from file) that preserves behavior, contracts, and settled design/spec decisions.
   - An **introduced** security issue, spec violation, or spec omission that merits action under the impact rules below.
-  - A **pre-existing** bug, security issue, meaningful performance issue, or spec contradiction/omission directly related to or exposed by the reviewed change with real, practical impact.
-- **🟡 Do partially** when any finding—including a **Bug**, **Performance**, or **Architectural** finding—mixes a concrete minimal fix (defect, race, broken invariant, meaningful performance cost, or prerequisite for another finding) with optional refactoring, speculative cleanup, or over-broad restructuring. State exact **Keep** and **Drop** boundaries.
-- **❌ Reject for now** when a finding is pure style/simplification, speculative "cleaner/safer future architecture", a minor cosmetic nit, an unmeasured cold-path/modal-action optimization, defensive hardening for unrealistic inputs, a low-impact or unrelated pre-existing issue better deferred, a finding already resolved in newer edits, or a finding whose claimed impact does not hold up.
+  - A **major pre-existing** bug, security issue, meaningful performance issue, spec contradiction/omission, or significant structural/invariant flaw directly exposed by or sitting in code heavily touched by the reviewed change.
+- **🟡 Do partially** when any finding—including a **Bug**, **Performance**, or **Architectural** finding—mixes a concrete fix worth taking now (introduced defect/hygiene fix, major touched pre-existing fix, or prerequisite for another finding) with speculative cleanup, unrelated legacy refactoring, over-broad restructuring, or **reversing a settled design/spec decision** for modest incremental benefit. State exact **Keep** and **Drop** boundaries.
+- **❌ Reject for now** when a finding is a non-improvement (subjective nit without a repo rule or real harm, speculative "cleaner/safer future architecture", unmeasured cold-path/modal-action optimization, defensive hardening for unrealistic inputs), a high-churn refactor or settled design/spec reversal without proportionate benefit, a non-major or loosely related **pre-existing** issue/cleanup better deferred, already resolved in newer edits, or unsupported by its claimed impact.
 
-Apply the same pragmatic bar to security and spec findings—do not treat category labels as automatic must-fixes:
+Apply the same pragmatic bar to security, specs, and design tradeoffs—do not treat category labels or "no user-facing impact" as automatic triggers:
 
 - **Security issues:** Never auto-prioritize a finding just because it is labeled security. Triage it like any other finding: weigh its real-world impact and how easily and realistically it can be triggered in practice.
 - **Spec violations and omissions:** Treat severity as a spectrum based on concrete conflict, contract coverage, and impact:
   - Prioritize **higher** when the implementation contradicts an explicit spec, specs contradict each other, or the change introduces meaningful user-visible behavior, invariants, or persisted contracts omitted from the spec.
   - Prioritize **lower** when a spec is merely ambiguous, has minor wording drift, or omits an incidental/implementation detail with little practical harm.
   - State clearly whether the fix belongs in **code**, **spec**, or **both** (do not change working code just to satisfy an outdated or overly narrow spec).
+- **Settled design & spec decisions:** Treat overturning an intentional prior design or spec decision (e.g., `design.md`, ADR, or established contract) as high churn. Only keep a redesign or spec reversal when a concrete bug, broken invariant, security risk, or severe ongoing cost cannot be resolved cleanly within the existing design; otherwise use `🟡` to keep the minimal in-design fix and drop the redesign/spec rewrite.
 
 ## Verification
 
@@ -46,9 +55,9 @@ Start the response with this structure:
 
 | # | Issue | Origin | Action | Rationale / Scope |
 | ---: | --- | :---: | :---: | --- |
-| 1 | Short title from the review | 🆕 🔍 | 🟡 | **Keep:** concrete fix needed now (reference related findings like `#8`). **Drop:** speculative refactor or unrelated cleanup. |
+| 1 | Short title from the review | 🆕 🔍 | 🟡 | **Keep:** minimal in-design fix needed now (reference related findings like `#8`). **Drop:** broader redesign, settled spec reversal, or unrelated cleanup. |
 | 2 | Short title from the review | 🏛️ | ✅ | Concrete user-facing bug or measurable cost directly exposed by this change. |
-| 3 | Short title from the review | 🆕 | ❌ | Evidence-based reason there is no real defect or meaningful gain. |
+| 3 | Short title from the review | 🆕 | ❌ | Evidence-based reason the finding is a non-improvement, speculative refactor, or not worth the churn. |
 
 - In **Rationale / Scope**, do not repeat details already stated in the review—include only what explains the decision (the deciding factor, **Keep**/**Drop** boundaries, cross-finding dependencies, or newly verified code facts).
 - For every **🟡 Partial** row, always state explicit `**Keep:** ... **Drop:** ...` boundaries.
