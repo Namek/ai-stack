@@ -55,36 +55,33 @@ Merge duplicate causes, resolve conflicting recommendations using evidence and m
 
 ## Report
 
-Open every report, including a clean review, with these two lines.
+Follow this layout for every review (including clean reviews; say so if no actionable findings exist). Review only unless the user also requests fixes:
 
-- **Reviewed scope:** Name the repository, comparison semantics, path restrictions, and pinned commit IDs (`base → target`, or `HEAD`/empty tree for local-only; note merge-base or empty tree when used, and include parent ref, merge-base ID, and worktree `HEAD` for a linked worktree). When local edits are in scope, identify the **Uncommitted changes** snapshot (staged, unstaged, and untracked files included) or state that the checkout was clean.
-- **Related specs and spec changes:** Identify the relevant existing specs and sections by path or link. List related changed specs or proposals separately on this line, with their change IDs or paths and a short description of what changed. State when none were found or a source was unavailable.
+```markdown
+- **Reviewed scope:** <repo; comparison semantics; path restrictions; pinned IDs (`base → target`, or `HEAD`/empty tree for local-only; note merge-base/empty tree; include parent ref, merge-base ID, and worktree `HEAD` for linked worktrees); **Uncommitted changes** snapshot (staged/unstaged/untracked) or clean>
+- **Related specs and spec changes:** <existing specs/sections by path or link; related changed specs/proposals separately with change IDs/paths and summary; or none/unavailable>
 
-Choose one title category using the first applicable rule:
+## Introduced issues
+<!-- "None confirmed." if empty. Otherwise show nonempty subgroups in order:
+     ### Architectural | ### Performance | ### Bugs | ### Security issues | ### Spec violations -->
+1. [Introduced] <Category> · <Main product code | Test code | Scripts> · <Title>
+- **Current:** <current behavior, file/line refs or measurements, uncertainty/limits, index vs. working-copy state if different>
+- **How:** <reviewed edit(s) by file/line or symbol, base behavior, how the change caused/exposed/worsened it, responsible commit or local state>
+- **Impact:** <user consequence, prerequisites, UI steps (distinguish reproduced vs. code-inferred); if no UI/direct user impact, say so and give supported non-UI or maintenance impact without inventing steps>
+- **Expected:** <behavior or design outcome that should hold>
+- **Why:** <spec section, user requirement, contract, or established behavior; label design judgments/inferences with their basis>
+- **Fix:** <concrete change, expected benefit, and tradeoffs>
+- **Spec change:** `none`, or spec section to add/amend with summary and needed clarification
 
-- **Bug:** Concrete incorrect behavior in a supported scenario, or an evidenced security weakness.
-- **Spec violation:** An explicit requirement is missing or violated (cite it; an inferred preference is insufficient).
-- **Performance:** A supported execution-cost, resource-use, or scaling problem—even when the remedy requires architectural changes.
-- **Architectural:** A supported design, maintainability, or simplification improvement.
+## Pre-existing issues
+<!-- Same subgroup order; use `[Pre-existing]`, omit **How**, include available baseline evidence in **Current**. -->
 
-Report the same problem once. Cite any violated requirement in **Why** and explain the complete remedy, including structural changes, in **Fix**. An architectural cause does not justify a duplicate finding.
+## Coverage
+<!-- Review mode, checks, remaining gaps. List supported findings with unresolved origin once here (continuing numbering, `[Origin unconfirmed]`, omit **How**, state missing baseline evidence in **Current**). -->
+**Performance coverage:** <inspected paths/workloads, measurements/results or why none ran, unresolved gaps; distinguish no confirmed finding from incomplete coverage or unmeasured impact—never imply completeness>
+```
 
-Present **Introduced issues** first and **Pre-existing issues** second as the two top-level finding groups. If a group is empty, say “None confirmed.” Within each group, show nonempty **Architectural**, **Performance**, **Bugs**, **Security issues**, and **Spec violations** subgroups in that order. Place a security weakness in Security issues with the Bug title category.
-
-Number findings continuously across the report. Include origin, category, and code type in every title, e.g. `1. [Introduced] Performance · Main product code · Dragging one part rebuilds every preview`. For an existing issue use `[Pre-existing]`. Within each subgroup, list Main product code, Test code, then Scripts according to where the fix belongs, ranking by impact within each code type. Name the concrete cost in performance titles.
-
-If an actionable issue is supported but its origin is unresolved, list it once in the coverage notes after the two groups. Continue numbering, label the title `[Origin unconfirmed]`, and state the missing baseline evidence.
-
-Use the following paragraphs in order. Include **How** only for findings labeled `[Introduced]`.
-
-- **Current:** What the code does now, with file/line references or measurements, uncertainty/measurement limits, available baseline evidence for pre-existing or unconfirmed findings, and the index vs. working-copy state when they differ.
-- **How:** Cite the specific edit or interacting edits in the reviewed scope by file and line or symbol. Explain what happened at the base and how the change caused, exposed, or materially worsened the issue. Name the responsible commit or local edit state when the evidence identifies it.
-- **Impact:** Explain the consequence for the application's user and give the prerequisites and UI actions that lead to it. Distinguish reproduced steps from paths inferred from code. If no UI route or direct user impact is established, say so and describe any supported non-UI trigger or indirect maintenance impact; do not invent steps or consequences.
-- **Expected:** The behavior or design outcome that should hold.
-- **Why:** Cite the spec section, user requirement, contract, or established behavior. Label design judgments and inferences and explain their basis.
-- **Fix:** The concrete change, expected benefit, and relevant tradeoffs.
-- **Spec change:** State `none`, or identify the spec section to add or amend and summarize the change. Explain any needed clarification.
-
-If no actionable findings exist, say so. Close with the review mode, checks, and remaining coverage gaps. Always include a short **Performance coverage** summary naming paths and workloads inspected, measurements and results or why none were run, and unresolved gaps. Distinguish no confirmed finding from incomplete coverage or unmeasured impact. Do not imply completeness. Review only unless the user also requests fixes.
+- **Title category (first applicable):** `Bug` (concrete incorrect behavior in a supported scenario, or evidenced security weakness) → `Spec violation` (explicit requirement missing/violated; cite it, not an inferred preference) → `Performance` (supported execution-cost, resource-use, or scaling problem—even with an architectural fix) → `Architectural` (supported design, maintainability, or simplification improvement).
+- **Dedupe, placement & ordering:** Report each problem once (cite violated requirements in **Why** and put structural remedies in **Fix**; never duplicate for an architectural cause). Place security weaknesses under **Security issues** with category `Bug`. Name the concrete cost in performance titles (e.g., `1. [Introduced] Performance · Main product code · Dragging one part rebuilds every preview`). Number continuously across the whole report; within each subgroup order by where the fix belongs (`Main product code`, `Test code`, `Scripts`), ranked by impact within each.
 
 Skill maintenance only: consult [workflow evaluation](references/workflow-evaluation.md) when assessing changes to this skill.
