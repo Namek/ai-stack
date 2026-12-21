@@ -1,0 +1,12 @@
+{
+  "name": "Namek-ai-stack",
+  "version": "1.0.0",
+  "description": "Shared code review, triage, and handoff agent skills from Namek/ai-stack.",
+  "author": {
+    "name": "Namek"
+  },
+  "repository": "https://github.com/Namek/ai-stack",
+  "skills": [
+    "./.agents/skills/"
+  ]
+}

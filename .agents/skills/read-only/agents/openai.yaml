@@ -1,0 +1,7 @@
+interface:
+  display_name: "Read-Only"
+  short_description: "Explore ideas or answer questions without making changes"
+  default_prompt: "Use $read-only to answer the user's question or explore the idea strictly read-only for this turn without making any modifications."
+
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Inspect Code"
+  short_description: "Review local changes, commits, ranges, or branches"
+  default_prompt: "Use $inspect-code to review the requested target and report introduced and pre-existing findings with the reviewed range and related specs. Without an explicit target, inspect local edits in the primary checkout or the whole linked worktree change against its parent."
+
+policy:
+  allow_implicit_invocation: false

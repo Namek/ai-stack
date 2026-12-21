@@ -1,0 +1,83 @@
+# Namek-ai-stack
+
+Shared agent skills maintained in Git and linked additively under the **`Namek-ai-stack`** namespace (zero file copies, never overwrites existing skills or other `ai-stack` repos).
+
+## Included Skills
+
+Located in `.agents/skills/`:
+
+- **`inspect-code`** — Review local edits, commits, ranges, or branches for bugs, security, spec compliance, architecture, and performance, attributing findings to introduced vs. pre-existing issues.
+- **`triage-review-findings`** — Triage code review findings into full, partial, or rejected actions based on real-world impact and origin.
+- **`handoff-review-findings`** — Send triaged findings to a fixer chat one at a time, independently verify each fix, and track pushbacks.
+- **`handoff-plan`** — Hand off an agreed plan or design to another chat in one initial message, independently verify the implementation (with OpenSpec guardrails), and push back until requirements are met.
+- **`read-only`** — Explore ideas and answer questions strictly read-only for the current turn (viability, ramifications, pros and cons) without making any modifications.
+
+## Setup (Git-First, Additive, Zero Copies)
+
+Clone the repository once and run the link script for your OS. Everything is mounted under a single **`Namek-ai-stack`** link so it coexists cleanly with your own skills and other teammates’ stacks (even if another repo is also named `ai-stack`).
+
+### Windows (PowerShell — no admin rights needed)
+
+```powershell
+git clone https://github.com/Namek/ai-stack.git Namek-ai-stack
+cd Namek-ai-stack
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+### macOS / Linux
+
+```bash
+git clone https://github.com/Namek/ai-stack.git Namek-ai-stack
+cd Namek-ai-stack
+chmod +x install.sh
+./install.sh
+```
+
+### What the script configures (strictly additive)
+
+1. **`~/.agents/skills/Namek-ai-stack`** -> `<repo>/.agents/skills`
+   Picked up globally by **Codex** (namespaced as `Namek-ai-stack:<skill>` via `.claude-plugin/plugin.json` so it won’t shadow your own skills).
+2. **`~/.gemini/config/skills.json`** += `{"path": "~/.agents/skills/Namek-ai-stack"}`
+   Appended non-destructively so **Antigravity** (and all Antigravity instances in **T3 Code**) loads the stack globally without touching your existing `skills.json` entries or `~/.gemini/config/skills/`.
+3. **`~/.claude/skills/Namek-ai-stack`** -> `<repo>` (when `~/.claude` or `$CLAUDE_CONFIG_DIR` exists)
+   Loaded by **Claude Code** as a `@skills-dir` plugin via `.claude-plugin/plugin.json`, exposing `/Namek-ai-stack:<skill>` (plus bare `/<skill>` when no other skill claims that name).
+
+**Safety guarantees:**
+- Never overwrites or deletes any existing file, folder, symlink, or junction.
+- If your `~/.agents/skills` or `~/.claude/skills` directory is itself already a symlink/junction to another repo, the script refuses to write inside it and warns you instead.
+- If `~/.gemini/config/skills.json` already exists, only the `"~/.agents/skills/Namek-ai-stack"` entry is merged in.
+
+After running the script, start a new thread or run **Restart agent session** in T3 Code to refresh the `$` / `/` skill menus.
+
+## Updating
+
+```bash
+git pull
+```
+
+Because each provider points at the `Namek-ai-stack` directory itself (not per-skill links), **both edits to existing skills and newly added skills** appear automatically after `git pull`—no need to re-run the install script.
+
+## Multiple Profiles / Accounts
+
+- **Multiple Antigravity accounts in T3 Code:** Shared automatically via `~/.gemini/config/skills.json`.
+- **Multiple Codex accounts in T3 Code:** Shared automatically via `~/.agents/skills/Namek-ai-stack` (works with shadow homes and separate `CODEX_HOME` directories).
+- **Multiple Claude Code accounts (`CLAUDE_CONFIG_DIR`):** Run the script once for each extra config directory:
+  ```powershell
+  .\install.ps1 -ClaudeConfigDir "$env:USERPROFILE\.claude_personal"
+  ```
+  ```bash
+  ./install.sh --claude-config-dir ~/.claude_personal
+  ```
+- **Multiple OS user profiles on the same machine:** Place the repo in a shared path (e.g. `D:\dev\Namek-ai-stack`) and run the install script once from each user profile.
+
+## Uninstalling
+
+Removes only the `Namek-ai-stack` links pointing to this repository and removes only the `"~/.agents/skills/Namek-ai-stack"` entry from `~/.gemini/config/skills.json`:
+
+```powershell
+.\install.ps1 -Uninstall
+```
+
+```bash
+./install.sh --uninstall
+```
