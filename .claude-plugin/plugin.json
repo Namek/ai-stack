@@ -1,7 +1,7 @@
 {
   "name": "Namek-ai-stack",
   "version": "1.0.0",
-  "description": "Shared code review, triage, and handoff agent skills from Namek/ai-stack.",
+  "description": "Shared code review, triage, handoff, pull request, and workflow agent skills from Namek/ai-stack.",
   "author": {
     "name": "Namek"
   },
