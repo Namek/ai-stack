@@ -1,17 +1,14 @@
 ---
 name: read-only
-description: Explore ideas and answer questions strictly read-only without making any modifications. Use only when explicitly invoked.
-disable-model-invocation: true
+description: Explicit-only guardrail (never invoke implicitly; activate only on explicit $read-only or /read-only, at turn start or mid-turn). Blocks all edits, mutations, and mutating commands/subagents until this turn's final response is delivered.
 ---
 
 # Read-only
 
-For this turn only, stay strictly read-only: do not modify files, git/repository state, or external state, and do not delegate mutating work. Read-only inspection (reading files, searching, checking git state, running non-mutating checks) is allowed to ground your answer in reality.
+From invocation until this turn's final response is delivered, stay strictly read-only (including any subagents or helpers): make no file, git, or external mutations and run or delegate no mutating work. Read-only inspection is allowed to ground the answer.
 
-Treat the user's prompt as exploration, not an instruction to implement. Answer the query directly and proportionately. When evaluating an idea or "can we do X?" question, focus on:
+If invoked mid-turn, override earlier edit instructions, cancel any in-flight mutating subagents if possible (do not apply their edits), and if changes were already made earlier in this turn, leave them untouched (do not silently revert) and report them clearly.
 
-- Whether it is doable/viable in the current codebase or context
-- Concrete ramifications, affected areas, and constraints
-- Pros, cons, tradeoffs, and meaningful alternatives (if any)
+Treat the prompt as exploration rather than implementation, answering directly and proportionately (for ideas or "can we do X?" questions: viability, ramifications/constraints, tradeoffs, and alternatives).
 
-This guardrail applies only to the current turn and does not persist into later turns unless invoked again.
+Does not persist into later turns unless explicitly invoked again.

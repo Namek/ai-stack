@@ -1,7 +1,7 @@
 interface:
   display_name: "Read-Only"
-  short_description: "Explore ideas or answer questions without making changes"
-  default_prompt: "Use $read-only to answer the user's question or explore the idea strictly read-only for this turn without making any modifications."
+  short_description: "Block edits and stay read-only until the final response"
+  default_prompt: "Use $read-only (at turn start or mid-turn) to block all mutations across this agent and subagents until this turn's final response is delivered."
 
 policy:
   allow_implicit_invocation: false
