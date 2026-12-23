@@ -1,60 +1,50 @@
 ---
 name: finish-pr
-description: Prepare an existing pull request for merge by archiving and syncing OpenSpec changes when applicable, cleaning commits, ensuring CI is green, and marking the PR ready (without merging). Use when asked to make a PR ready, prepare a PR for merge, or finish a PR (implicitly or explicitly). Do not use for creating/updating PRs, standalone OpenSpec archive/sync requests, or CI-only watching/babysitting.
+description: Prepare an existing pull request for merge by archiving and syncing OpenSpec changes when applicable, cleaning commits, ensuring CI is green, and marking the PR ready (without merging). Use when asked to make a PR ready, prepare a PR for merge, or finish a PR. Do not use for creating/updating PRs, standalone OpenSpec archive/sync, or CI-only watching/babysitting.
 ---
 
 # Finish PR
 
-Take an **existing** open pull request to merge-ready state.
-
-## Boundaries
-
 - **Never create a new PR** (if no open PR exists, inform the user and stop) and **never merge** unless explicitly asked.
-- Only full finish/ready/merge-prep requests authorize OpenSpec archiving, history cleanup, and marking ready. Do not perform those on standalone archive/sync requests or CI-only watching/babysitting requests; use `create-or-update-pr` for drafting or updating PR descriptions/media.
+- Only full finish/ready/merge-prep requests authorize OpenSpec archiving, history cleanup, and marking ready. Standalone archive/sync and CI-only requests belong outside `finish-pr`; use `create-or-update-pr` for drafting or updating PRs.
 
 ## 1. Resolve the open PR and inspect state
 
-1. **Resolve target PR:** Use calling context or an explicitly named PR number/URL first. Otherwise run `git branch --show-current` and `gh pr list --head <branch> --state open --json number,url,baseRefName,headRepository,headRepositoryOwner,isDraft,title` (for forks, match `headRepositoryOwner`/`headRepository` in the JSON—`gh pr list --head` does not support `<owner>:<branch>`).
-   - **0 open PRs** (even if closed/merged PRs exist): inform the user that nothing was found and stop.
-   - **Multiple open PRs:** match the requested base branch or head repo, or ask if still ambiguous.
-2. **Validate PR and checkout:** Read `gh pr view <number> --json number,url,title,body,state,isDraft,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,mergeable,mergeStateStatus`.
+1. **Resolve target PR:** Use calling context or a named PR number/URL first. Otherwise run `git branch --show-current` and `gh pr list --head <branch> --state open --json number,url,baseRefName,headRepository,headRepositoryOwner` (for forks, filter by `headRepositoryOwner`/`headRepository`—`--head` does not support `<owner>:<branch>`).
+   - **0 open PRs** (even if closed/merged PRs exist): stop and tell the user.
+   - **Multiple open PRs:** match base branch or head repo, or ask if ambiguous.
+2. **Validate PR and checkout:** Run `gh pr view <number> --json number,url,body,state,isDraft,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,mergeable,mergeStateStatus`.
    - Stop unless `state == OPEN`.
-   - Fetch fresh remote refs and verify the local checkout matches the PR's head repository and `headRefName`. If on another branch or remote has unexpected commits ahead of local `HEAD`, stop and inspect/ask before touching history.
-   - If `mergeable == CONFLICTING`, flag the conflict early (GitHub suppresses normal `pull_request` CI during conflicts) and resolve or ask before waiting on CI.
-   - Inspect `git status` and `merge-base(<baseRefName>, HEAD)..HEAD`. Do not commit yet: note PR-related local edits to fold in Step 3, and leave unrelated or WIP local edits untouched (pause and ask if ambiguous).
+   - Fetch remote refs and verify local checkout matches the PR's head repo and `headRefName`. Stop and inspect/ask if on another branch or if remote has unexpected commits ahead of `HEAD`.
+   - Inspect `git status` and `merge-base(origin/<baseRefName>, HEAD)..HEAD`. Do not commit yet; note PR-related local edits for Step 3 and leave unrelated/WIP edits untouched (ask if ambiguous).
+   - **Rebase onto `origin/<baseRefName>` only when** explicitly requested, `mergeable == CONFLICTING`, or `mergeStateStatus == BEHIND` blocks merge—never unconditionally. Pause and ask first if another contributor authored PR commits, if local edits block a clean rebase, or if conflicts are non-trivial.
 
 ## 2. Archive and sync OpenSpec (when applicable)
 
-- Skip completely if the repo has no `openspec/changes/` directory.
-- Find any unarchived change under `openspec/changes/` (excluding `archive/`) belonging to this PR's diff. Ignore unrelated open changes; pause and ask only if ownership is ambiguous. Continue if no matching unarchived change exists.
-- Read [OpenSpec conventions](../_references/openspec.md) (invoking `finish-pr` authorizes archiving and syncing the PR's change). Confirm the change is **tasks-complete** and the actual implementation passes local verification (run relevant checks if unverified; remote green CI only substitutes when `HEAD` is clean and unchanged). Pause and ask if tasks are incomplete or checks fail; otherwise archive and sync per OpenSpec conventions.
+- Skip to Step 3 if there is no `openspec/changes/` directory or no unarchived change (excluding `archive/`) belongs to this PR; ignore unrelated changes and ask only if ownership is ambiguous.
+- Read [OpenSpec conventions](../_references/openspec.md) (the finish request authorizes archive/sync).
+- Confirm **tasks-complete** and passing verification (run local checks if unverified; green remote CI substitutes only if the working tree is clean and matches `headRefOid`). Pause if incomplete or failing; else archive and sync.
 
-## 3. Clean commits and push
+## 3. Ensure commits are clean
 
-Read [Commit message conventions](../_references/commit-messages.md) and review `merge-base(<baseRefName>, HEAD)..HEAD` plus any PR-related uncommitted or OpenSpec archive edits.
-
-- **Commit grouping:**
-  - Prefer combining feature implementation and its archived+synced OpenSpec updates into **1 commit**—especially whenever commit history is squashed or rewritten. Keeping them as 2 commits is allowed **only** in order: `1. code` → `2. archived+synced spec change`.
-  - Keep unrelated PR commits (e.g., CI fixes, deploy scripts, AI skill updates, or unrelated test/perf/bug fixes) in separate commits—never squash them into the feature commit, and do not pull in unrelated local working-tree edits.
-  - Format every commit in the PR range per [Commit message conventions](../_references/commit-messages.md).
-- **Guardrails & push:**
-  - Never rewrite commits reachable from `<baseRefName>`, and pause and ask before rewriting commits authored by another contributor.
-  - Push with `git push --force-with-lease` if history was rewritten (regular `git push` if only appending).
+- Review `merge-base(origin/<baseRefName>, HEAD)..HEAD` and any PR-related uncommitted or archive edits against [Commit message conventions](../_references/commit-messages.md) and the grouping rules below.
+- **Skip rewriting** if every PR commit already complies and there are no PR-related edits to commit—do not rewrite to nitpick wording or combine an already-valid `code` → `archive+sync` pair.
+- **When committing new archive/sync edits or rewriting history:** prefer 1 combined implementation + archive/sync commit; if separate, `code` must come before `archive+sync`.
+- Keep unrelated PR commits (CI, deploy scripts, AI skills, unrelated fixes) separate—never squash them into the feature commit, and never stage unrelated local edits.
+- Never rewrite commits reachable from `origin/<baseRefName>`, and pause and ask before rewriting commits by another contributor.
+- Push **only if `HEAD` differs from `headRefOid`**: use a regular `git push` for fast-forwards, or `git push --force-with-lease` for intentional non-fast-forward rewrites.
 
 ## 4. Ensure CI is green
 
-- Skip waiting if nothing was pushed and all applicable checks on `HEAD` already passed.
-- Otherwise prefer the host environment's PR/CI watch and log tools when available (no `sleep` loops; unwatch before handing back); fall back to `gh pr checks <number> --watch` and `gh run view <run-id> --log-failed` in plain CLI environments.
-- Keep a draft PR as draft while CI runs unless the repo's CI explicitly skips draft PRs (in which case refresh any stale PR body first, then mark ready so checks trigger).
-- Confirm checks actually ran on the final pushed `HEAD`—do not treat an empty check list right after pushing as green (unless the repo has no CI), and do not count cancelled or missing expected checks as passing.
-- **On failure:** Diagnose the root cause from logs and fix it cleanly (no weakened assertions or blind retries). If a fix changes specified behavior, reopen and update the spec per [OpenSpec conventions](../_references/openspec.md). Place the fix per Step 3's grouping rules, push, and re-watch; escalate on external/infra blockers or unresolved failures.
+- Skip waiting if all expected checks already passed on the final `HEAD` SHA.
+- Otherwise prefer host PR/CI watch and log tools when available (no `sleep` loops; unwatch before handing back), falling back to `gh pr checks <number> --watch` and `gh run view <run-id> --log-failed`.
+- Keep drafts as draft while CI runs unless CI explicitly skips drafts (if so, refresh any stale body per Step 5 first, then mark ready).
+- Confirm checks ran on the final `HEAD`—never treat an empty list right after pushing as green (unless the repo has no CI), nor cancelled or missing expected checks.
+- **On failure:** Diagnose from logs and fix the root cause (no weakened assertions or blind retries); escalate on external blockers or unresolved failures.
+  - If the fix changes specified behavior, reopen and update the change per [OpenSpec conventions](../_references/openspec.md), pause for user approval at OpenSpec's review boundary, then apply and repeat Steps 2–4; otherwise place the fix per Step 3, push, and re-watch.
 
 ## 5. Refresh stale body, mark ready, and report
 
-- If late commits or CI fixes made the PR body inaccurate, re-read the current body and update it with `gh pr edit --body-file` (UTF-8 without BOM), preserving all manual edits, custom sections, and existing `user-attachments` media URLs verbatim (do not re-ask about demo videos unless visual behavior changed).
-- Run `gh pr ready <number>` if still a draft (and follow any checks newly triggered by marking ready).
-- Report concisely:
-  - Clickable PR link (`[PR #<n>](<url>)`) and ready status (plus any known merge blockers if present)
-  - Final commit list (`<short-sha> <subject>`)
-  - OpenSpec status (`archived & synced`, `already archived`, or `not applicable`)
-  - CI checks summary
+- If late commits or CI fixes made the PR body stale, re-read it and run `gh pr edit <number> --body-file` (UTF-8, no BOM), preserving manual edits, custom sections, and `user-attachments` URLs verbatim (skip demo-video prompts unless visual behavior changed).
+- Run `gh pr ready <number>` if still a draft (and follow any checks newly triggered by marking ready), then re-query `gh pr view <number> --json state,isDraft,mergeable,mergeStateStatus`. If marking ready unmasks `BEHIND` or `CONFLICTING`, rebase per Step 1 and repeat Steps 3–5.
+- Report concisely: clickable `[PR #<n>](<url>)` + ready status (and any fresh merge blockers from `mergeStateStatus`), final commits (`<short-sha> <subject>`), OpenSpec status (`archived & synced` / `already archived` / `not applicable`), and CI summary.
