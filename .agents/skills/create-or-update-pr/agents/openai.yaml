@@ -1,0 +1,7 @@
+interface:
+  display_name: "Create or Update PR"
+  short_description: "Create a draft PR or update the current branch's PR"
+  default_prompt: "Use $create-or-update-pr to create a draft pull request or update the existing pull request for the current branch."
+
+policy:
+  allow_implicit_invocation: true

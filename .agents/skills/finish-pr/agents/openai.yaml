@@ -1,0 +1,7 @@
+interface:
+  display_name: "Finish PR"
+  short_description: "Prepare an existing PR for merge, babysit CI, and mark ready"
+  default_prompt: "Use $finish-pr to prepare the current branch's existing pull request for merge (archive OpenSpec if applicable, clean commits, babysit CI, and mark ready without merging)."
+
+policy:
+  allow_implicit_invocation: true

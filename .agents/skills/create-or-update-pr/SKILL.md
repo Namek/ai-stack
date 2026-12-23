@@ -1,18 +1,21 @@
 ---
-name: pull-request
+name: create-or-update-pr
 description: Create a draft pull request or update an existing one for the current branch using concise structured descriptions, screenshots, optional demo videos, and gh media attachments. Use whenever creating, drafting, or updating a pull request (implicitly or explicitly).
 ---
 
-# Pull request
+# Create or update PR
 
 Create a draft pull request or update the existing pull request for the current branch.
+
+- When creating commits as part of preparing or updating a PR, follow [Commit message conventions](../_references/commit-messages.md).
+- For finishing an existing PR (archiving/syncing OpenSpec, cleaning commit history, babysitting CI, and marking ready for merge), use `finish-pr` instead.
 
 ## Decide whether to create or update
 
 1. **Use calling context first:** If the conversation already identifies the target PR (or the user names a PR number/URL), update that PR. If the user explicitly asks to open a new PR (for example, against a different base branch), follow that intent unless an open PR already exists for the same head and base.
 2. **Check the current branch in a fresh context:** Resolve the branch with `git branch --show-current`.
    - If you need to create a branch first, give it a short descriptive name and never apply a `codex/` or similar tool prefix unless explicitly requested.
-   - Check for open PRs for that branch with `gh pr list --head <branch> --state open --json number,url,baseRefName,isDraft,title` (if working from a fork, include `<owner>:<branch>`).
+   - Check for open PRs for that branch with `gh pr list --head <branch> --state open --json number,url,baseRefName,headRepository,headRepositoryOwner,isDraft,title` (for forks, filter the JSON by `headRepositoryOwner`/`headRepository`—`gh pr list --head` does not support `<owner>:<branch>`).
    - **1 open PR found:** update it.
    - **0 open PRs found** (including when only merged or closed PRs exist for the branch name): create a new **draft** PR (`gh pr create --draft`).
    - **Multiple open PRs found:** pick the one matching the requested base branch, or ask the user which PR to update if still ambiguous.
@@ -67,3 +70,7 @@ Use sections in this order:
 - Do not pass `#alt` text for videos (videos render as players without alt text).
 - Never commit PR screenshots or demo videos to git.
 - Write `--body-file` as UTF-8 without a BOM and verify rendered formatting, attachments, and line breaks with `gh pr view` after creating or editing.
+
+## Report
+
+- Reply concisely with a clickable Markdown link to the PR (`[PR #<n>](<url>)`) and its state — e.g., `Opened draft [PR #99](<url>)` for a new PR (new PRs always open as drafts), or `Updated [PR #99](<url>) (draft)` / `Updated [PR #99](<url>) (ready for review)` for an update — plus any notable body or media changes.
