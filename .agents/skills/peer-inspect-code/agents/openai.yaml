@@ -1,0 +1,7 @@
+interface:
+  display_name: "Peer Inspect Code"
+  short_description: "Run inspect-code across multiple peer models and merge findings"
+  default_prompt: "Use $peer-inspect-code (optionally passing an inspect-code target/path, peer count or model names, effort, and/or discussion round cap; defaults: 2 peers, medium effort, 1 conditional discussion round) to run inspect-code independently across peer models via a fresh moderator, merge and deduplicate findings, discuss only contradictions, and return a unified inspect-code report."
+
+policy:
+  allow_implicit_invocation: false
