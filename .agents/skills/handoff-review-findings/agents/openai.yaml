@@ -1,7 +1,7 @@
 interface:
   display_name: "Handoff Review Findings"
   short_description: "Send review findings one by one to a fixer chat and verify"
-  default_prompt: "Use $handoff-review-findings to send the review findings one at a time to the fixer chat, verify each outcome independently, and report results by original finding ID."
+  default_prompt: "Use $handoff-review-findings to send the review findings one at a time to the fixer chat (in priority order when specified), verify each outcome independently, and report results by original finding ID."
 
 policy:
   allow_implicit_invocation: true
