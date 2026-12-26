@@ -1,5 +1,5 @@
 {
-  "name": "Namek-ai-stack",
+  "name": "namek-stack",
   "version": "1.0.0",
   "description": "Shared code review, triage, handoff, pull request, and workflow agent skills from Namek/ai-stack.",
   "author": {

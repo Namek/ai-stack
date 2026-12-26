@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-    Additively links this git repository under the "Namek-ai-stack" namespace without copying or
+    Additively links this git repository under the "namek-stack" namespace without copying or
     overwriting any existing skills, folders, symlinks, or junctions.
 
 .DESCRIPTION
     Creates strictly additive NTFS directory junctions (no admin rights required):
-      - %USERPROFILE%\.agents\skills\Namek-ai-stack  -> <repo>\.agents\skills   (Codex & universal hub)
-      - %USERPROFILE%\.claude\skills\Namek-ai-stack  -> <repo>                  (Claude Code @skills-dir plugin, if ~/.claude exists or -ClaudeConfigDir is set)
-    And additively appends { "path": "~/.agents/skills/Namek-ai-stack" } to:
+      - %USERPROFILE%\.agents\skills\namek-stack  -> <repo>\.agents\skills   (Codex & universal hub)
+      - %USERPROFILE%\.claude\skills\namek-stack  -> <repo>                  (Claude Code @skills-dir plugin, if ~/.claude exists or -ClaudeConfigDir is set)
+    And additively appends { "path": "~/.agents/skills/namek-stack" } to:
       - %USERPROFILE%\.gemini\config\skills.json                                (Antigravity / T3 Code)
 
     Safety guarantees:
@@ -33,7 +33,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$StackName = 'Namek-ai-stack'
+$StackName = 'namek-stack'
 $HubManifestPath = "~/.agents/skills/$StackName"
 
 function Normalize-FsPath {
@@ -193,6 +193,124 @@ function Read-Utf8TextStrict {
     return $utf8Strict.GetString($bytes)
 }
 
+function Copy-FileDaclPreservingInheritance {
+    param(
+        [string]$SourcePath,
+        [string]$TargetPath
+    )
+
+    $accessSection = [System.Security.AccessControl.AccessControlSections]::Access
+    $sidType = [System.Security.Principal.SecurityIdentifier]
+    $hasAclExt = [bool]('System.IO.FileSystemAclExtensions' -as [type])
+
+    $srcAcl = if ($hasAclExt) {
+        [System.IO.FileSystemAclExtensions]::GetAccessControl((New-Object System.IO.FileInfo($SourcePath)), $accessSection)
+    } else {
+        [System.IO.File]::GetAccessControl($SourcePath, $accessSection)
+    }
+
+    $isProtected = $srcAcl.AreAccessRulesProtected
+    $explicitRules = $srcAcl.GetAccessRules($true, $false, $sidType)
+
+    # An unprotected file with no explicit rules relies solely on parent inheritance,
+    # which the newly created sibling temp file already shares from the same directory.
+    if (-not $isProtected -and $explicitRules.Count -eq 0) {
+        return
+    }
+
+    $dstAcl = if ($hasAclExt) {
+        [System.IO.FileSystemAclExtensions]::GetAccessControl((New-Object System.IO.FileInfo($TargetPath)), $accessSection)
+    } else {
+        [System.IO.File]::GetAccessControl($TargetPath, $accessSection)
+    }
+
+    $dstAcl.SetAccessRuleProtection($isProtected, $false)
+    foreach ($existingRule in $dstAcl.GetAccessRules($true, $false, $sidType)) {
+        $null = $dstAcl.RemoveAccessRuleSpecific($existingRule)
+    }
+    foreach ($rule in $explicitRules) {
+        $dstAcl.AddAccessRule($rule)
+    }
+
+    if ($hasAclExt) {
+        [System.IO.FileSystemAclExtensions]::SetAccessControl((New-Object System.IO.FileInfo($TargetPath)), $dstAcl)
+    } else {
+        [System.IO.File]::SetAccessControl($TargetPath, $dstAcl)
+    }
+}
+
+function Invoke-MoveFileExReplace {
+    param(
+        [string]$SourcePath,
+        [string]$DestinationPath
+    )
+
+    if (-not ('NamekStackNative.FileOps' -as [type])) {
+        Add-Type -Namespace 'NamekStackNative' -Name 'FileOps' -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+public static extern bool MoveFileEx(string lpExistingFileName, string lpNewFileName, uint dwFlags);
+'@
+    }
+
+    # MOVEFILE_REPLACE_EXISTING (0x1) | MOVEFILE_WRITE_THROUGH (0x8)
+    if (-not [NamekStackNative.FileOps]::MoveFileEx($SourcePath, $DestinationPath, 0x9)) {
+        $win32Error = [System.Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        throw (New-Object System.ComponentModel.Win32Exception($win32Error))
+    }
+}
+
+function Write-AntigravityManifestAtomic {
+    param(
+        [string]$Path,
+        [string]$JsonContent,
+        [switch]$ExpectExisting
+    )
+
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $dir = Split-Path -Path $Path -Parent
+    $tempPath = Join-Path $dir (".skills.json.tmp.$([System.Guid]::NewGuid().ToString('N'))")
+
+    try {
+        if (-not $JsonContent.TrimStart().StartsWith('{')) {
+            throw 'Serialized manifest is not a top-level JSON object.'
+        }
+        $null = $JsonContent | ConvertFrom-Json
+
+        $bytes = $utf8NoBom.GetBytes($JsonContent)
+        $stream = New-Object System.IO.FileStream(
+            $tempPath,
+            [System.IO.FileMode]::CreateNew,
+            [System.IO.FileAccess]::Write,
+            [System.IO.FileShare]::None
+        )
+        try {
+            $stream.Write($bytes, 0, $bytes.Length)
+            $stream.Flush($true)
+        } finally {
+            $stream.Dispose()
+        }
+
+        $verified = Read-Utf8TextStrict -Path $tempPath
+        if (-not $verified.TrimStart().StartsWith('{')) {
+            throw 'Written temporary manifest is not a top-level JSON object.'
+        }
+        $null = $verified | ConvertFrom-Json
+
+        if ($ExpectExisting) {
+            Copy-FileDaclPreservingInheritance -SourcePath $Path -TargetPath $tempPath
+            Invoke-MoveFileExReplace -SourcePath $tempPath -DestinationPath $Path
+        } else {
+            [System.IO.File]::Move($tempPath, $Path)
+        }
+    } catch {
+        throw "Failed to write Antigravity manifest '$Path': $($_.Exception.Message)"
+    } finally {
+        if (Test-Path -LiteralPath $tempPath) {
+            try { [System.IO.File]::Delete($tempPath) } catch {}
+        }
+    }
+}
+
 function Update-AntigravitySkillsManifest {
     param(
         [string]$GeminiConfigDir,
@@ -200,8 +318,41 @@ function Update-AntigravitySkillsManifest {
         [switch]$UninstallMode
     )
 
-    $manifestPath = Join-Path $GeminiConfigDir 'skills.json'
-    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    $resolvedConfigDir = Resolve-PowerShellFsPath -Path $GeminiConfigDir
+    $geminiBaseDir = Split-Path -Path $resolvedConfigDir -Parent
+    $manifestPath = Join-Path $resolvedConfigDir 'skills.json'
+
+    foreach ($pathToCheck in @($geminiBaseDir, $resolvedConfigDir, $manifestPath)) {
+        if ([string]::IsNullOrWhiteSpace($pathToCheck)) { continue }
+        try {
+            $attrs = [System.IO.File]::GetAttributes($pathToCheck)
+        } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+            break
+        }
+
+        if ($attrs.HasFlag([System.IO.FileAttributes]::ReparsePoint)) {
+            $targetDetail = ''
+            try {
+                $item = Get-Item -LiteralPath $pathToCheck -Force -ErrorAction Stop
+                $targetProp = $item.PSObject.Properties['Target']
+                if ($null -ne $targetProp -and $null -ne $targetProp.Value) {
+                    $rawTarget = ([string]@($targetProp.Value)[0]) -replace '^\\\\\?\\', ''
+                    if (-not [string]::IsNullOrWhiteSpace($rawTarget)) {
+                        $targetDetail = " (target: $rawTarget)"
+                    }
+                }
+            } catch {
+                # Keep empty target detail if link target metadata cannot be read
+            }
+
+            if ($UninstallMode) {
+                Write-Warning "Leaving $manifestPath untouched: $pathToCheck is a symlink/junction/reparse point$targetDetail. Refusing to modify a redirected Antigravity configuration."
+            } else {
+                Write-Warning "Skipping ${manifestPath}: $pathToCheck is a symlink/junction/reparse point$targetDetail. Refusing to write through a redirected Antigravity configuration."
+            }
+            return
+        }
+    }
 
     if (-not (Test-Path -LiteralPath $manifestPath)) {
         if ($UninstallMode) {
@@ -209,8 +360,8 @@ function Update-AntigravitySkillsManifest {
             return
         }
 
-        if (-not (Test-Path -LiteralPath $GeminiConfigDir)) {
-            New-Item -ItemType Directory -Force -Path $GeminiConfigDir | Out-Null
+        if (-not (Test-Path -LiteralPath $resolvedConfigDir)) {
+            New-Item -ItemType Directory -Force -Path $resolvedConfigDir | Out-Null
         }
 
         $manifest = [ordered]@{
@@ -219,7 +370,7 @@ function Update-AntigravitySkillsManifest {
             )
         }
         $json = $manifest | ConvertTo-Json -Depth 100
-        [System.IO.File]::WriteAllText($manifestPath, "$json`n", $utf8NoBom)
+        Write-AntigravityManifestAtomic -Path $manifestPath -JsonContent "$json`n"
         Write-Host "  [created] $manifestPath (added `"$EntryPath`")"
         return
     }
@@ -315,7 +466,7 @@ function Update-AntigravitySkillsManifest {
 
         $parsed.entries = $remaining.ToArray()
         $json = $parsed | ConvertTo-Json -Depth 100
-        [System.IO.File]::WriteAllText($manifestPath, "$json`n", $utf8NoBom)
+        Write-AntigravityManifestAtomic -Path $manifestPath -JsonContent "$json`n" -ExpectExisting
         Write-Host "  [updated] $manifestPath (removed `"$EntryPath`", kept $($remaining.Count) other entry/entries)"
         return
     }
@@ -338,7 +489,7 @@ function Update-AntigravitySkillsManifest {
     }
 
     $json = $parsed | ConvertTo-Json -Depth 100
-    [System.IO.File]::WriteAllText($manifestPath, "$json`n", $utf8NoBom)
+    Write-AntigravityManifestAtomic -Path $manifestPath -JsonContent "$json`n" -ExpectExisting
     Write-Host "  [updated] $manifestPath (added `"$EntryPath`")"
 }
 
@@ -352,7 +503,7 @@ if (-not (Test-Path -LiteralPath $repoSkillsRoot)) {
 $actionLabel = if ($Uninstall) { 'Unlinking' } else { 'Linking' }
 Write-Host "$actionLabel $StackName from $repoRoot (strictly additive, never overwrites)..."
 
-# 1. Universal / Codex hub (~/.agents/skills/Namek-ai-stack -> <repo>/.agents/skills)
+# 1. Universal / Codex hub (~/.agents/skills/namek-stack -> <repo>/.agents/skills)
 $agentsBaseDir = Join-Path $env:USERPROFILE '.agents'
 $agentsSkillsDir = Join-Path $agentsBaseDir 'skills'
 Write-Host "`n[Universal / Codex] $agentsSkillsDir\$StackName"
@@ -363,7 +514,7 @@ $agentsReady = Set-AdditiveStackLink `
     -TargetPath $repoSkillsRoot `
     -UninstallMode:$Uninstall
 
-# 2. Claude Code (<CLAUDE_CONFIG_DIR>/skills/Namek-ai-stack -> <repo>, loaded as @skills-dir plugin via .claude-plugin/plugin.json)
+# 2. Claude Code (<CLAUDE_CONFIG_DIR>/skills/namek-stack -> <repo>, loaded as @skills-dir plugin via .claude-plugin/plugin.json)
 if (-not $SkipClaude) {
     $claudeRoot = if (-not [string]::IsNullOrWhiteSpace($ClaudeConfigDir)) {
         Resolve-PowerShellFsPath -Path $ClaudeConfigDir
@@ -385,7 +536,7 @@ if (-not $SkipClaude) {
     }
 }
 
-# 3. Antigravity (~/.gemini/config/skills.json += "~/.agents/skills/Namek-ai-stack")
+# 3. Antigravity (~/.gemini/config/skills.json += "~/.agents/skills/namek-stack")
 if (-not $SkipAntigravity) {
     $geminiConfigDir = Join-Path $env:USERPROFILE '.gemini\config'
     Write-Host "`n[Antigravity] $geminiConfigDir\skills.json"
