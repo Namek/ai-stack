@@ -19,7 +19,7 @@ Shared commit message rules for skills creating, reviewing, or cleaning up commi
 
 ## Commit body
 
-- Small, single-purpose commits (`style`, `ai`, simple fixes, tests, or docs) stay subject-only.
+- Small, single-purpose commits (`style`, `ai`, simple fixes, tests, or docs) stay subject-only unless brief context is genuinely needed—do not rewrite an existing commit just to strip a short, useful body.
 - Larger feature or fix commits (especially combined code + OpenSpec archive/sync commits) include 1–3 concise prose paragraphs (or a short bullet list for distinct mechanisms) explaining what changed and why.
 - For `perf` commits, detail what changed, why it reduces cost, and measured before→after improvements when available.
 - When a commit combines implementation with OpenSpec archive/sync, close the body with a short line noting the synced specs and archived change (e.g., `Sync the affected specs and archive <change-name>.`).
