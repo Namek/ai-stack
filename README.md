@@ -15,6 +15,7 @@ Located in `.agents/skills/`:
 - **`demo-video`** — Record, prepare, and validate short demo videos across web, desktop native, and mobile apps using platform reference guides, planned burned-in captions, input-method interaction cues, and H.264 MP4 compatibility checks.
 - **`finish-pr`** — Prepare an existing PR for merge: archive/sync OpenSpec changes (when applicable), clean up commits and messages, babysit CI until green, and mark the PR ready (without merging).
 - **`read-only`** — Explore ideas and answer questions strictly read-only for the current turn (viability, ramifications, pros and cons) without making any modifications.
+- **`peer-discuss`** — Run a critical, read-only multi-round discussion across two independent peer subagents (isolated via a fresh moderator; defaults: `medium` effort, 4 rounds; accepts optional peer model names, effort, and round limit) and report a single concise list of actionable issues/points marked as clear recommendations or debatable splits.
 
 ## Setup (Git-First, Additive, Zero Copies)
 

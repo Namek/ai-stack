@@ -1,0 +1,7 @@
+interface:
+  display_name: "Peer Discuss"
+  short_description: "Critically discuss a topic across two independent peer subagents"
+  default_prompt: "Use $peer-discuss (optionally passing 1–2 peer model names, effort, and/or round limit; defaults: medium effort, 4 rounds) to run a critical, read-only multi-round discussion via a fresh moderator and report a single concise list of actionable issues/points marked as clear recommendations or debatable splits."
+
+policy:
+  allow_implicit_invocation: false
