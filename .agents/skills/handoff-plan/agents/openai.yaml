@@ -1,0 +1,7 @@
+interface:
+  display_name: "Handoff Plan"
+  short_description: "Hand off a plan to another chat and verify implementation"
+  default_prompt: "Use $handoff-plan to send the agreed plan to the target chat, verify the implementation independently, and push back until requirements are met."
+
+policy:
+  allow_implicit_invocation: true
