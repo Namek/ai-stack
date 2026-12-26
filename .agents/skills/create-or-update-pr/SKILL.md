@@ -27,7 +27,7 @@ Create a draft pull request or update the existing pull request for the current 
 
 - Always open new pull requests as a **draft**.
 - Ask the user every time (both when creating and when updating a PR) whether they want to record, add, or update demo video(s), unless they already answered in the current request.
-- If the user opts in to recording, adding, or updating demo video(s), read [the demo video guide](references/demo-video.md) (and any repo-local demo recording skill or UI capture guide) before recording.
+- If the user opts in to recording, adding, or updating demo video(s), follow [the demo video skill](../demo-video/SKILL.md) (and any repo-local demo recording skill or UI capture guide) before recording or attaching videos.
 - Omit any optional section that does not apply (never write "None" or "N/A").
 
 ## Structure
@@ -40,7 +40,7 @@ Use sections in this order:
    - Under `## Solution` / `## Changes`, write 1–6 concise bullets covering the major changes.
 2. **`## Also`** *(optional)* — at most 5 short bullets for secondary or cross-cutting work, summarized at a high level (no file/spec name lists or micro-optimization inventories).
 3. **`## Deploy notes`** *(optional)* — include only for DB schema migrations, wire-protocol or config/env changes, breaking changes, or required deploy/rollback steps.
-4. **`## Demo`** *(or **`## Demos`** for multiple videos; optional — above screenshots)* — include when the PR has demo video(s) (intended for visual or interactive UI changes): use **Before** and **After** videos (2 videos) for bug fixes or pure changes to existing features, 1 video focusing on the new functionality for new-feature PRs (even if existing behavior changed along the way), or multiple short clips when distinct flows warrant them. When updating a PR, keep existing videos unless the user asks to replace or remove them. Follow [references/demo-video.md](references/demo-video.md).
+4. **`## Demo`** *(or **`## Demos`** for multiple videos; optional — above screenshots)* — include when the PR has demo video(s) (intended for visual or interactive UI changes). Follow [the demo video skill](../demo-video/SKILL.md) for recording, encoding, and validation. When including more than 1 video, give each its own short `### <Label>` subheading (such as `### Before` / `### After` or `### <Flow>`). Directly above each embedded video, write 1–2 short sentences stating the initial state and outcome shown (and explain why if a `Before` clip could not be faithfully reproduced). When updating a PR, keep existing videos unless the user asks to replace or remove them.
 5. **`## Screenshots`** *(optional — for UI changes)* and/or **`## Example output`** *(optional — for CLI/API changes)*.
 
 ## Brevity and writing style
@@ -65,11 +65,11 @@ Use sections in this order:
 
 ## Attaching media and editing the body
 
-- Upload screenshots and demo videos with `gh pr create --draft --body-file <file> --attach ...` or `gh pr edit <number> --body-file <file> --attach ...`: reference local paths in `--body-file` (such as `![alt](./after.png)` for images and `![](./demo.mp4)` or `![](./demo.webm)` for videos) and pass each path via `--attach` so `gh` uploads them to GitHub `user-attachments` and rewrites the links inline. Prefer `gh` over host PR tools when uploading local media attachments or rewriting `--body-file` links.
+- Upload screenshots and demo videos with `gh pr create --draft --body-file <file> --attach ...` or `gh pr edit <number> --body-file <file> --attach ...`: reference local paths in `--body-file` (such as `![alt](./after.png)` for images and `![](./demo.mp4)` for videos) and pass each path via `--attach` so `gh` uploads them to GitHub `user-attachments` and rewrites the links inline. Prefer `gh` over host PR tools when uploading local media attachments or rewriting `--body-file` links.
 - When updating an existing PR with `--body-file`, keep existing `user-attachments` image/video URLs verbatim for any media you are retaining so `gh pr edit` does not drop them.
 - Do not pass `#alt` text for videos (videos render as players without alt text).
 - Never commit PR screenshots or demo videos to git.
-- Write `--body-file` as UTF-8 without a BOM and verify rendered formatting, attachments, and line breaks with `gh pr view` after creating or editing.
+- Write `--body-file` as UTF-8 without a BOM and verify the rendered GitHub Markdown formatting (tables, line breaks, and rewritten attachment URLs) with `gh pr view` after creating or editing.
 
 ## Report
 

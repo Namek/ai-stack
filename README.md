@@ -12,6 +12,7 @@ Located in `.agents/skills/`:
 - **`handoff-review-findings`** — Send triaged findings to a fixer chat one at a time, independently verify each fix, and track pushbacks.
 - **`handoff-plan`** — Hand off an agreed plan or design to another chat in one initial message, independently verify the implementation (with OpenSpec guardrails), and push back until requirements are met.
 - **`create-or-update-pr`** — Create a draft pull request or update the current branch's existing PR with concise structured descriptions, screenshots, optional demo videos, and `gh --attach` media uploads.
+- **`demo-video`** — Record, prepare, and validate short demo videos across web, desktop native, and mobile apps using platform reference guides, planned burned-in captions, input-method interaction cues, and H.264 MP4 compatibility checks.
 - **`finish-pr`** — Prepare an existing PR for merge: archive/sync OpenSpec changes (when applicable), clean up commits and messages, babysit CI until green, and mark the PR ready (without merging).
 - **`read-only`** — Explore ideas and answer questions strictly read-only for the current turn (viability, ramifications, pros and cons) without making any modifications.
 

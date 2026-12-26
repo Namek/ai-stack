@@ -1,0 +1,7 @@
+interface:
+  display_name: "Demo Video"
+  short_description: "Record, prepare, and validate demo videos across web, desktop, and mobile"
+  default_prompt: "Use $demo-video to record, prepare, and validate short demo video(s) using the matching platform reference(s), planned burned-in captions, clear interaction cues, and H.264 MP4 compatibility checks."
+
+policy:
+  allow_implicit_invocation: true
