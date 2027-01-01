@@ -1,6 +1,6 @@
 ---
 name: triage-review-findings
-description: Triage and prioritize code review findings (such as inspect-code output) into full, partial, or rejected actions based on real-world impact, risk/churn, and origin. Use after a code review to focus on problems worth fixing now and decide fix order.
+description: Triage and prioritize code review findings (such as inspect-code output) into full, partial, or rejected actions based on real-world impact, risk/scope, and origin. Use after a code review to focus on problems worth fixing now and decide fix order.
 ---
 
 # Triage review findings
@@ -9,7 +9,7 @@ Filter, triage, and prioritize findings from the current review (or the review o
 
 ## Criteria
 
-Balance two goals: **don't merge new regressions or avoidable tech debt into the codebase**, and **don't derail the change fixing unrelated legacy debt or churning settled design decisions**.
+Balance two goals: **don't merge new regressions or avoidable tech debt into the codebase**, and **don't derail the change fixing unrelated legacy debt or reversing settled design decisions**.
 
 Origin sets the bar:
 
@@ -24,7 +24,7 @@ Map each finding to an action:
   - An **introduced** security issue, spec violation, or spec omission that merits action under the impact rules below.
   - A **major pre-existing** bug, security issue, meaningful performance issue, spec contradiction/omission, or significant structural/invariant flaw directly exposed by or sitting in code heavily touched by the reviewed change.
 - **🟡 Do partially** when any finding—including a **Bug**, **Performance**, or **Architectural** finding—mixes a concrete fix worth taking now (introduced defect/hygiene fix, major touched pre-existing fix, or prerequisite for another finding) with speculative cleanup, unrelated legacy refactoring, over-broad restructuring, or **reversing a settled design/spec decision** for modest incremental benefit. State exact **Keep** and **Drop** boundaries.
-- **❌ Reject for now** when a finding is a non-improvement (subjective nit without a repo rule or real harm, speculative "cleaner/safer future architecture", unmeasured cold-path/modal-action optimization, defensive hardening for unrealistic inputs), a high-churn refactor or settled design/spec reversal without proportionate benefit, a non-major or loosely related **pre-existing** issue/cleanup better deferred, already resolved in newer edits, or unsupported by its claimed impact.
+- **❌ Reject for now** when a finding is a non-improvement (subjective nit without a repo rule or real harm, speculative "cleaner/safer future architecture", unmeasured cold-path/modal-action optimization, defensive hardening for unrealistic inputs), a broad or risky refactor or settled design/spec reversal without proportionate benefit, a non-major or loosely related **pre-existing** issue/cleanup better deferred, already resolved in newer edits, or unsupported by its claimed impact.
 
 Apply the same pragmatic bar to security, specs, tests, and design tradeoffs—do not treat category labels or "no user-facing impact" as automatic triggers:
 
@@ -33,8 +33,8 @@ Apply the same pragmatic bar to security, specs, tests, and design tradeoffs—d
   - Prioritize **higher** when the implementation contradicts an explicit spec, specs contradict each other, or the change introduces meaningful user-visible behavior, invariants, or persisted contracts omitted from the spec.
   - Prioritize **lower** when a spec is merely ambiguous, has minor wording drift, or omits an incidental/implementation detail with little practical harm.
   - State clearly whether the fix belongs in **code**, **spec**, or **both** (do not change working code just to satisfy an outdated or overly narrow spec).
-- **Settled design & spec decisions:** Treat overturning an intentional prior design or spec decision (e.g., ADR, established contract, or deliberate `design.md` tradeoff) as high churn—only reverse it for a concrete bug, broken invariant, security risk, or severe ongoing cost that cannot be resolved cleanly within it (otherwise use `🟡` for the minimal in-design fix).
-- **Tests & active artifacts are not churn:** Never reject or downgrade a worthwhile fix or cleanup because tests or in-flight change artifacts (e.g., `tasks.md`, incidental design notes) must be updated; treat test impact as a constraint only when a test guards a real regression or contract the change would break.
+- **Settled design & spec decisions:** Only overturn an intentional prior design or spec decision (e.g., ADR, established contract, or deliberate `design.md` tradeoff) for a concrete bug, broken invariant, security risk, or severe ongoing cost that cannot be resolved cleanly within it (otherwise use `🟡` for the minimal in-design fix).
+- **Test & artifact updates:** Never reject or downgrade a worthwhile fix or cleanup because tests or in-flight change artifacts (e.g., `tasks.md`, incidental design notes) must be updated; treat test impact as a constraint only when a test guards a real regression or contract the change would break.
 
 ## Prioritization
 
@@ -69,7 +69,7 @@ Start the response with this structure:
 | ---: | --- | :---: | :---: | :---: | --- |
 | 1 | Short title from the review | 🆕 🔍 | 🟡 | 🔴 P1 | **Keep:** minimal in-design fix needed now (reference related findings like `#8`). **Drop:** broader redesign, settled spec reversal, or unrelated cleanup. |
 | 2 | Short title from the review | 🏛️ | ✅ | 🟠 P2 | Concrete user-facing bug or measurable cost directly exposed by this change. |
-| 3 | Short title from the review | 🆕 | ❌ | — | Evidence-based reason the finding is a non-improvement, speculative refactor, or not worth the churn. |
+| 3 | Short title from the review | 🆕 | ❌ | — | Evidence-based reason the finding is a non-improvement, speculative refactor, or not worth the risk or scope. |
 
 - In **Rationale / Scope**, do not repeat details already stated in the review—include only what explains the decision (the deciding factor, **Keep**/**Drop** boundaries, cross-finding dependencies, or newly verified code facts).
 - For every **🟡 Partial** row, always state explicit `**Keep:** ... **Drop:** ...` boundaries.

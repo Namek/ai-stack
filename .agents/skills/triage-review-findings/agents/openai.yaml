@@ -1,7 +1,7 @@
 interface:
   display_name: "Triage Review Findings"
   short_description: "Triage and prioritize review findings: do, partial, or reject"
-  default_prompt: "Use $triage-review-findings to triage and prioritize the code review findings into full, partial, or rejected actions based on real-world impact, risk/churn, and origin."
+  default_prompt: "Use $triage-review-findings to triage and prioritize the code review findings into full, partial, or rejected actions based on real-world impact, risk/scope, and origin."
 
 policy:
   allow_implicit_invocation: true

@@ -8,7 +8,7 @@ Located in `.agents/skills/`:
 
 - **`inspect-code`** — Review local edits, commits, ranges, or branches for bugs, security, spec compliance, architecture, and performance, attributing findings to introduced vs. pre-existing issues.
 - **`peer-inspect-code`** — Run `inspect-code` independently across multiple peer models (default 2, parameterizable) via a fresh moderator, merge and deduplicate findings, run a conditional 1-round anonymized discussion only on contradictions or disputed overlaps, and return one unified `inspect-code` report.
-- **`triage-review-findings`** — Triage code review findings into full, partial, or rejected actions based on real-world impact, risk/churn, and origin.
+- **`triage-review-findings`** — Triage code review findings into full, partial, or rejected actions based on real-world impact, risk/scope, and origin.
 - **`handoff-review-findings`** — Send triaged findings to a fixer chat one at a time, independently verify each fix, and track pushbacks.
 - **`handoff-plan`** — Hand off an agreed plan or design to another chat in one initial message, independently verify the implementation (with OpenSpec guardrails), and push back until requirements are met.
 - **`create-or-update-pr`** — Create a draft pull request or update the current branch's existing PR with concise structured descriptions, screenshots, optional demo videos, and `gh --attach` media uploads.
