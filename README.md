@@ -16,12 +16,34 @@ Located in `.agents/skills/`:
 - **`finish-pr`** — Prepare an existing PR for merge: archive/sync OpenSpec changes (when applicable), clean up commits and messages, babysit CI until green, and mark the PR ready (without merging).
 - **`read-only`** — Explore ideas and answer questions strictly read-only for the current turn (viability, ramifications, pros and cons) without making any modifications.
 - **`peer-discuss`** — Run a critical, read-only multi-round discussion across two independent peer subagents (isolated via a fresh moderator; defaults: `medium` effort, 4 rounds; accepts optional peer model names, effort, and round limit) and report a single concise list of actionable issues/points marked as clear recommendations or debatable splits.
+- **`sync-stack`** — Safely check for and fast-forward upstream updates to the local `namek-stack` clone (bundled `scripts/sync.ps1` and `scripts/sync.sh`), using `.git/FETCH_HEAD` as a shared TTL cache and never modifying or removing local changes.
 
 ## Setup (Git-First, Additive, Zero Copies)
 
-Clone the repository once and run the link script for your OS. Everything is mounted under a single **`namek-stack`** link so it coexists cleanly with your own skills and other teammates’ stacks (even if another repo is also named `ai-stack`).
+Everything is mounted under a single **`namek-stack`** link so it coexists cleanly with your own skills and other teammates’ stacks (even if another repo is also named `ai-stack`). Choose either **automatic per-project setup** or **manual setup**.
 
-### Windows (PowerShell — no admin rights needed)
+### Automatic Installation (via project `AGENTS.md`)
+
+Paste [templates/AGENTS-snippet.md](templates/AGENTS-snippet.md) into any dependent project’s `AGENTS.md` (or `CLAUDE.md`). It keeps the project-side snippet minimal (auto-install + cached sync) and delegates shared conventions (git commits, PR skills, OpenSpec) to [.agents/skills/_references/conventions.md](.agents/skills/_references/conventions.md) so future convention updates roll out automatically without editing every project’s `AGENTS.md`:
+
+```markdown
+## namek-stack
+
+At session start, check `~/.agents/skills/namek-stack` and relay any output:
+1. **If missing:** Clone `https://github.com/Namek/ai-stack.git` to `~/.agents/repos/namek-stack` only if absent (if present, reuse only a verified `Namek/ai-stack` checkout; on conflict, stop and report). From its root run `powershell -ExecutionPolicy Bypass -File .\install.ps1` (Windows) or `bash install.sh` (macOS/Linux).
+2. **Sync:**
+   - Windows (PowerShell): `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.agents\skills\namek-stack\sync-stack\scripts\sync.ps1"`
+   - macOS/Linux: `bash "$HOME/.agents/skills/namek-stack/sync-stack/scripts/sync.sh"`
+   - If the script is absent, run `git pull --ff-only` in the linked repo only when clean on `main`; otherwise report and skip.
+
+For shared workflows (commits, PRs, OpenSpec), follow `~/.agents/skills/namek-stack/_references/conventions.md`.
+```
+
+### Manual Installation
+
+Clone the repository once to any folder you prefer and run the link script for your OS.
+
+#### Windows (PowerShell — no admin rights needed)
 
 ```powershell
 $LASTEXITCODE = 1
@@ -34,7 +56,7 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-### macOS / Linux
+#### macOS / Linux
 
 ```bash
 git clone https://github.com/Namek/ai-stack.git namek-stack &&
@@ -61,11 +83,13 @@ After running the script, start a new thread or run **Restart agent session** in
 
 ## Updating
 
-```bash
-git pull
-```
+- **Automatic (via [templates/AGENTS-snippet.md](templates/AGENTS-snippet.md)):** Runs `sync.ps1` / `sync.sh` at session start using Git’s `.git/FETCH_HEAD` mtime (fallback `.git/HEAD` after a fresh clone) as a machine-wide **6h TTL** cache (override with `NAMEK_STACK_SYNC_TTL_HOURS`). Within TTL, it exits silently without spawning `git` or hitting the network.
+- **On-demand in any session:** Run **`$sync-stack`** (calls `sync.ps1 -Force` / `sync.sh --force` to bypass the TTL).
+- **Manual:** Run `git pull` in your `namek-stack` clone.
 
-Because each provider points at the `namek-stack` directory itself (not per-skill links), **both edits to existing skills and newly added skills** appear automatically after `git pull`—no need to re-run the install script.
+**Update guarantees:**
+- Because each provider points at the `namek-stack` directory itself (not per-skill links), **both edits to existing skills and newly added skills** appear automatically after pulling—no need to re-run the install script (restart your session if new skills were added).
+- `sync.ps1` / `sync.sh` **preserve local changes**: they never run `reset`, `checkout`, `clean`, or `stash`, and only fast-forward (`git merge --ff-only`) when on `main`, the working tree is completely clean, and `HEAD` is strictly behind upstream. Otherwise they print a 1-line notice and leave local edits untouched.
 
 ## Multiple Profiles / Accounts
 
