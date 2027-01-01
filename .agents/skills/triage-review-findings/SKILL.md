@@ -26,14 +26,15 @@ Map each finding to an action:
 - **🟡 Do partially** when any finding—including a **Bug**, **Performance**, or **Architectural** finding—mixes a concrete fix worth taking now (introduced defect/hygiene fix, major touched pre-existing fix, or prerequisite for another finding) with speculative cleanup, unrelated legacy refactoring, over-broad restructuring, or **reversing a settled design/spec decision** for modest incremental benefit. State exact **Keep** and **Drop** boundaries.
 - **❌ Reject for now** when a finding is a non-improvement (subjective nit without a repo rule or real harm, speculative "cleaner/safer future architecture", unmeasured cold-path/modal-action optimization, defensive hardening for unrealistic inputs), a high-churn refactor or settled design/spec reversal without proportionate benefit, a non-major or loosely related **pre-existing** issue/cleanup better deferred, already resolved in newer edits, or unsupported by its claimed impact.
 
-Apply the same pragmatic bar to security, specs, and design tradeoffs—do not treat category labels or "no user-facing impact" as automatic triggers:
+Apply the same pragmatic bar to security, specs, tests, and design tradeoffs—do not treat category labels or "no user-facing impact" as automatic triggers:
 
 - **Security issues:** Never auto-prioritize a finding just because it is labeled security. Triage it like any other finding: weigh its real-world impact and how easily and realistically it can be triggered in practice.
 - **Spec violations and omissions:** Treat severity as a spectrum based on concrete conflict, contract coverage, and impact:
   - Prioritize **higher** when the implementation contradicts an explicit spec, specs contradict each other, or the change introduces meaningful user-visible behavior, invariants, or persisted contracts omitted from the spec.
   - Prioritize **lower** when a spec is merely ambiguous, has minor wording drift, or omits an incidental/implementation detail with little practical harm.
   - State clearly whether the fix belongs in **code**, **spec**, or **both** (do not change working code just to satisfy an outdated or overly narrow spec).
-- **Settled design & spec decisions:** Treat overturning an intentional prior design or spec decision (e.g., `design.md`, ADR, or established contract) as high churn. Only keep a redesign or spec reversal when a concrete bug, broken invariant, security risk, or severe ongoing cost cannot be resolved cleanly within the existing design; otherwise use `🟡` to keep the minimal in-design fix and drop the redesign/spec rewrite.
+- **Settled design & spec decisions:** Treat overturning an intentional prior design or spec decision (e.g., ADR, established contract, or deliberate `design.md` tradeoff) as high churn—only reverse it for a concrete bug, broken invariant, security risk, or severe ongoing cost that cannot be resolved cleanly within it (otherwise use `🟡` for the minimal in-design fix).
+- **Tests & active artifacts are not churn:** Never reject or downgrade a worthwhile fix or cleanup because tests or in-flight change artifacts (e.g., `tasks.md`, incidental design notes) must be updated; treat test impact as a constraint only when a test guards a real regression or contract the change would break.
 
 ## Prioritization
 
